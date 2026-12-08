@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { BUSINESS, CONTACT_EMAIL, DEFAULT_DESCRIPTION, metaFor, notFoundMeta, pages, services } from './site'
+import { buildCsv, calculate, CAPITAL_USES, DEFAULT_INPUTS, kes, kesShort, months, num, pct, REVENUE_STREAMS, type ModelInputs } from './model'
 import HomePage from './pages/Home'
 import AboutPage from './pages/About'
 import ServicesPage from './pages/Services'
 import TrainingPage from './pages/Training'
 import EquipmentPage from './pages/Equipment'
 import ContactPage from './pages/Contact'
+import BusinessModelPage from './pages/BusinessModel'
 import PrivacyPage from './pages/Privacy'
 import NotFoundPage from './pages/NotFound'
 
@@ -77,7 +79,7 @@ const paths: Record<string, string> = {
 }
 const { whatsapp, instagram: social } = BUSINESS
 const email = (import.meta.env.VITE_CONTACT_EMAIL?.trim() || CONTACT_EMAIL).trim()
-const nav = [['Home', '/'], ['About Us', '/about'], ['Services', '/services'], ['Training', '/training'], ['Equipment', '/equipment'], ['Contact', '/contact']]
+const nav = [['Home', '/'], ['About Us', '/about'], ['Services', '/services'], ['Business Model', '/business-model'], ['Training', '/training'], ['Equipment', '/equipment'], ['Contact', '/contact']]
 const enquiry = (service: string) => `/contact?service=${encodeURIComponent(service)}`
 const knownPaths = new Set(pages.map(p => p.path))
 
@@ -177,8 +179,8 @@ function ServiceCards() {
     </article>)}</div>
   </div></section>
 }
-function Features({ items }: { items: string[][] }) {
-  return <div className="feature-grid">{items.map(([icon, title, desc]) => <article key={title} className="feature"><span className="feature-icon"><Icon name={icon} /></span><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div>
+function Features({ items, className = '' }: { items: string[][]; className?: string }) {
+  return <div className={`feature-grid ${className}`}>{items.map(([icon, title, desc]) => <article key={title} className="feature"><span className="feature-icon"><Icon name={icon} /></span><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div>
 }
 function Clients({ warm = false }: { warm?: boolean }) {
   return <section className={`section ${warm ? 'warm' : 'bordered'}`}><div className="wrap">
@@ -251,6 +253,257 @@ export function Equipment() {
     <section className="section warm"><div className="wrap"><SectionTitle label="Equipment Categories" title="What You Need Behind the Counter" centered /><Features items={equipment} /></div></section>
     <section className="section"><div className="wrap split"><Photo id="cafe" alt="Professional coffee equipment installed on a café counter" /><div><SectionTitle label="Equipment Consultation" title="A Setup That Fits Your Business" text="We recommend equipment based on your menu, budget, expected demand, and available space. We also help coordinate installation and train your team to use and care for the equipment." /><Btn to={enquiry(services[4].name)} tone="dark">Request Equipment Consultation</Btn></div></div></section><Closing /></>
 }
+/* ---------------------------------------------------------------------------
+   Interactive business model. Every starting figure is quoted from the
+   "Coffee Company Business Plan"; the plan itself is cited next to each number.
+   --------------------------------------------------------------------------- */
+
+const allocationColours = ['#d9a45f', '#c98f47', '#b97d38', '#a66c2f', '#945d28', '#7f4d23', '#6b3f1f', '#57331b', '#3b2418']
+
+const streamIcons = ['cup', 'shop', 'award', 'file', 'trend', 'machine']
+
+const businessAreas = [
+  ['machine', 'Sourcing & roasting', 'Direct sourcing from farmers and cooperatives, with specialty roasting for retail, wholesale and export.'],
+  ['shop', 'Tuk-tuk coffee bar', 'Espresso-based drinks, brewed coffee and specialty beverages, plus desserts and pastries.'],
+  ['award', 'Event mobile bar', 'Weddings, corporate events, exhibitions and festivals served on site.'],
+  ['trend', 'Export', 'Green and roasted coffee, private label roasting and international distributor partnerships.'],
+]
+
+const rollout = [
+  ['Month 1–2', 'Registration, sourcing and brand development'],
+  ['Month 3', 'Equipment purchase and tuk-tuk build'],
+  ['Month 4', 'Roasting trials and supplier agreements'],
+  ['Month 5', 'Soft launch of the mobile bar'],
+  ['Month 6', 'Event partnerships and export onboarding'],
+]
+
+const risks = [
+  ['Coffee price fluctuations', 'Green coffee is a traded commodity; sourcing contracts and stock cover are the plan’s protection.'],
+  ['Regulatory & export compliance', 'Export licensing and certifications are funded inside the startup capital.'],
+  ['Equipment downtime', 'A single roasting and espresso setup means a breakdown stops revenue.'],
+  ['Seasonal event demand', 'Event work is uneven, so daily cup sales carry the cash flow.'],
+]
+
+function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: 'warn' }) {
+  return <div className={`model-stat ${tone === 'warn' ? 'is-warn' : ''}`}>
+    <span>{label}</span>
+    <strong>{value}</strong>
+    {sub && <small>{sub}</small>}
+  </div>
+}
+
+function Slider({ id, label, value, min, max, step, onChange, display, compact = false }: {
+  id: string; label: string; value: number; min: number; max: number; step: number
+  onChange: (value: number) => void; display: string; compact?: boolean
+}) {
+  return <div className={`model-control ${compact ? 'is-compact' : ''}`}>
+    <div className="model-control-head">
+      <label htmlFor={id}>{label}</label>
+      <span className="model-value">{display}</span>
+    </div>
+    <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(Number(e.target.value))} aria-valuetext={display} />
+  </div>
+}
+
+export function BusinessModel() {
+  const [inputs, setInputs] = useState<ModelInputs>(DEFAULT_INPUTS)
+  const m = useMemo(() => calculate(inputs), [inputs])
+
+  function set<K extends keyof ModelInputs>(key: K, value: ModelInputs[K]) {
+    setInputs(current => ({ ...current, [key]: value }))
+  }
+  const setShare = (index: number, share: number) => setInputs(current => {
+    // Shares always add up to 100%: raising one item shrinks the others in proportion.
+    const next = [...current.allocation]
+    next[index] = Math.min(100, Math.max(0, share))
+    const others = next.reduce((sum, n, i) => (i === index ? sum : sum + n), 0)
+    const room = 100 - next[index]
+    if (others > room && others > 0) for (let i = 0; i < next.length; i++) if (i !== index) next[i] = (next[i] * room) / others
+    return { ...current, allocation: next }
+  })
+  const splitEvenly = () => setInputs(current => ({ ...current, allocation: CAPITAL_USES.map(() => 100 / CAPITAL_USES.length) }))
+  const clearAllocation = () => setInputs(current => ({ ...current, allocation: CAPITAL_USES.map(() => 0) }))
+  const download = () => {
+    const blob = new Blob([buildCsv(m)], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'cuppa-coffee-model.csv'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const unitsLabel = `${inputs.units} unit${inputs.units === 1 ? '' : 's'}`
+  const mixShare = Math.min(1, Math.max(0, m.mobileShare))
+  const rampPeak = Math.max(...m.ramp.map(r => r.monthly), 1)
+  const allocationTotal = m.allocations.reduce((sum, a) => sum + a.amount, 0)
+
+  const rows: [string, string, string, boolean?][] = [
+    ['Selling price per cup', kes(inputs.pricePerCup), 'Plan §12.2'],
+    ['Cost per cup', kes(inputs.costPerCup), 'Plan §12.2'],
+    ['Gross profit per cup', kes(m.grossPerCup), 'Price − cost'],
+    ['Cups sold per day', `${num(inputs.cupsPerDay)} cups`, 'Plan §12.2'],
+    ['Revenue per day', kes(m.dailyRevenue), 'Cups × price'],
+    ['Revenue per unit per month', kes(m.monthlyMobile / Math.max(1, inputs.units)), `${inputs.daysPerMonth} days`],
+    ['Mobile bar per month', kes(m.monthlyMobile), `${unitsLabel} × plan §12.2`, true],
+    ['Other five streams', kes(m.otherChannels), 'Plan §12.3 blended − mobile bar'],
+    ['Blended monthly revenue', kes(m.blendedTotal), 'Plan §12.3', true],
+    ['Annual mobile revenue', kes(m.annualMobile), 'Monthly × 12'],
+  ]
+
+  return <>
+    <PageHero label="Business Model" title="A Scalable Mobile & Export Coffee Company." text="Sourcing, roasting and serving high-volume coffee from a tuk-tuk mobile bar, alongside events, wholesale and export. Explore the numbers behind the plan.">
+      <Btn to="/contact">Discuss the Model</Btn><Btn to="/services" tone="outline" icon="diagonal">Our Services</Btn>
+    </PageHero>
+
+    <section className="section"><div className="wrap">
+      <SectionTitle label="Interactive Model" title="Run the Numbers Yourself." text="Every starting figure comes from the business plan. Move a control and the model recalculates instantly; each line is annotated with where it comes from." />
+      <div className="model-layout">
+        <aside className="model-panel" aria-label="Model assumptions">
+          <h2>Assumptions</h2>
+          <div className="model-group">
+            <h3>Mobile coffee bar</h3>
+            <Slider id="model-price" label="Selling price per cup" value={inputs.pricePerCup} min={100} max={600} step={10} onChange={v => set('pricePerCup', v)} display={kes(inputs.pricePerCup)} />
+            <Slider id="model-cost" label="Cost per cup" value={inputs.costPerCup} min={20} max={400} step={5} onChange={v => set('costPerCup', v)} display={kes(inputs.costPerCup)} />
+            <Slider id="model-cups" label="Cups sold per day" value={inputs.cupsPerDay} min={0} max={500} step={10} onChange={v => set('cupsPerDay', v)} display={`${num(inputs.cupsPerDay)} cups`} />
+            <Slider id="model-days" label="Operating days per month" value={inputs.daysPerMonth} min={20} max={31} step={1} onChange={v => set('daysPerMonth', v)} display={`${inputs.daysPerMonth} days`} />
+            <Slider id="model-units" label="Mobile units" value={inputs.units} min={1} max={6} step={1} onChange={v => set('units', v)} display={unitsLabel} />
+          </div>
+          <div className="model-group">
+            <h3>Revenue &amp; capital</h3>
+            <Slider id="model-blend" label="Blended monthly revenue" value={inputs.blendedMonthly} min={500000} max={5000000} step={50000} onChange={v => set('blendedMonthly', v)} display={kesShort(inputs.blendedMonthly)} />
+            <Slider id="model-capital" label="Startup capital" value={inputs.startupCapital} min={5000000} max={100000000} step={1000000} onChange={v => set('startupCapital', v)} display={kesShort(inputs.startupCapital)} />
+            <Slider id="model-target" label="Target monthly revenue" value={inputs.targetMonthly} min={5000000} max={50000000} step={500000} onChange={v => set('targetMonthly', v)} display={kesShort(inputs.targetMonthly)} />
+            <Slider id="model-years" label="Years to reach it" value={inputs.targetYears} min={1} max={5} step={1} onChange={v => set('targetYears', v)} display={`${inputs.targetYears} year${inputs.targetYears === 1 ? '' : 's'}`} />
+          </div>
+          <div className="model-actions">
+            <button type="button" className="btn btn-dark" onClick={download}>Download CSV</button>
+            <button type="button" className="btn btn-quiet" onClick={() => setInputs(DEFAULT_INPUTS)}>Reset to the plan</button>
+          </div>
+        </aside>
+
+        <div className="model-results">
+          <div className="model-stats">
+            <Stat label="Startup capital" value={kesShort(inputs.startupCapital)} sub="Plan §12.1" />
+            <Stat label="Revenue per day" value={kes(m.dailyRevenue)} sub={`${num(inputs.cupsPerDay)} cups at ${kes(inputs.pricePerCup)}`} />
+            <Stat label="Mobile bar / month" value={kesShort(m.monthlyMobile)} sub={`${unitsLabel}, ${inputs.daysPerMonth} days`} />
+            <Stat label="Gross profit / month" value={kesShort(m.monthlyGross)} sub={`${pct(m.grossMargin, 0)} margin per cup`} tone={m.grossPerCup < 0 ? 'warn' : undefined} />
+          </div>
+
+          {m.grossPerCup <= 0 && <p className="model-warning" role="status">Cost per cup is at or above the selling price, so the mobile bar makes no gross profit. Raise the price or cut the cost per cup.</p>}
+          {m.shortfall && <p className="model-warning" role="status">The mobile bar alone is now earning {kesShort(m.monthlyMobile)} a month, more than the {kesShort(inputs.blendedMonthly)} blended total in the plan. Either the other streams are not counted or the blended figure needs raising.</p>}
+
+          <table className="model-table">
+            <caption>How the monthly figures build up</caption>
+            <thead><tr><th scope="col">Line</th><th scope="col">Amount</th><th scope="col">Where it comes from</th></tr></thead>
+            <tbody>{rows.map(([line, value, source, highlight]) => <tr key={line} className={highlight ? 'is-key' : undefined}>
+              <th scope="row">{line}</th><td>{value}</td><td>{source}</td>
+            </tr>)}</tbody>
+          </table>
+
+          <div className="model-ratios">
+            <Stat label="Gross-profit payback" value={months(m.paybackMonths)} sub="Startup capital ÷ monthly gross profit" />
+            <Stat label="Mobile share of blended" value={pct(m.mobileShare)} sub="Plan §12.3" tone={m.mobileShare > 1 ? 'warn' : undefined} />
+            <Stat label="Annual mobile revenue" value={kesShort(m.annualMobile)} sub="Before operating costs" />
+            <Stat label="Growth needed" value={pct(m.cagr, 0)} sub={`a year to reach ${kesShort(inputs.targetMonthly)}`} />
+          </div>
+        </div>
+      </div>
+    </div></section>
+
+    <section className="section warm"><div className="wrap">
+      <SectionTitle label="Revenue Streams" title="Six Ways the Business Earns." text="The plan names six streams but only puts amounts on two of them: the mobile bar and the blended monthly total. The five others are shown as the difference." />
+      <div className="model-mix">
+        <div className="mix-bar" role="img" aria-label={`Mobile bar ${pct(mixShare)} of blended revenue, other streams ${pct(1 - mixShare)}`}>
+          <span style={{ width: `${mixShare * 100}%`, background: '#c58b45' }} />
+          <span style={{ width: `${(1 - mixShare) * 100}%`, background: '#3b2418' }} />
+        </div>
+        <div className="mix-legend">
+          <span><i style={{ background: '#c58b45' }} />Mobile bar — {kes(m.monthlyMobile)} a month</span>
+          <span><i style={{ background: '#3b2418' }} />Other five streams — {kes(Math.max(0, m.otherChannels))} a month</span>
+        </div>
+      </div>
+      <ul className="stream-grid">{REVENUE_STREAMS.map((stream, index) => <li key={stream.name} className={stream.priced ? 'is-priced' : undefined}>
+        <span className="feature-icon"><Icon name={streamIcons[index]} /></span>
+        <div><h3>{stream.name}</h3><p>{stream.note}</p>{stream.priced && <strong>{kesShort(m.monthlyMobile)} a month</strong>}</div>
+      </li>)}</ul>
+    </div></section>
+
+    <section className="section"><div className="wrap">
+      <SectionTitle label="Startup Capital" title="Where the Capital Goes." text="The plan lists nine uses for the startup capital but no amounts. It starts from an equal split, so set the mix that matches your own build." />
+      <div className="model-allocation">
+        <div className="alloc-controls">
+          {CAPITAL_USES.map((use, index) => <Slider key={use} id={`alloc-${index}`} label={use} value={inputs.allocation[index]} min={0} max={40} step={0.5} onChange={v => setShare(index, v)} display={`${inputs.allocation[index].toFixed(1)}%`} compact />)}
+          <div className="model-actions">
+            <button type="button" className="btn btn-quiet" onClick={splitEvenly}>Split evenly</button>
+            <button type="button" className="btn btn-quiet" onClick={clearAllocation}>Clear</button>
+          </div>
+        </div>
+        <div className="alloc-view">
+          <div className="alloc-bar" role="img" aria-label={`Allocation of ${kes(inputs.startupCapital)}`}>
+            {m.allocations.map((a, index) => a.amount > 0 ? <span key={a.label} style={{ width: `${(a.amount / Math.max(1, inputs.startupCapital)) * 100}%`, background: allocationColours[index] }} title={`${a.label}: ${kes(a.amount)}`} /> : null)}
+            {m.unallocated > 1 && <span className="is-unallocated" style={{ width: `${(m.unallocated / Math.max(1, inputs.startupCapital)) * 100}%` }} title={`Unallocated: ${kes(m.unallocated)}`} />}
+          </div>
+          <table className="model-table is-compact">
+            <thead><tr><th scope="col">Use of capital</th><th scope="col">Share</th><th scope="col">Amount</th></tr></thead>
+            <tbody>{m.allocations.map((a, index) => <tr key={a.label}>
+              <th scope="row"><i className="alloc-dot" style={{ background: allocationColours[index] }} />{a.label}</th>
+              <td>{a.pct.toFixed(1)}%</td>
+              <td>{kes(a.amount)}</td>
+            </tr>)}
+            <tr className="is-key"><th scope="row">Allocated</th><td>{pct(allocationTotal / Math.max(1, inputs.startupCapital), 1)}</td><td>{kes(allocationTotal)}</td></tr>
+            <tr><th scope="row">Unallocated</th><td>{pct(m.unallocated / Math.max(1, inputs.startupCapital), 1)}</td><td>{kes(m.unallocated)}</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div></section>
+
+    <section className="section warm"><div className="wrap">
+      <SectionTitle label="Growth Plan" title={`From ${kesShort(inputs.blendedMonthly)} to ${kesShort(inputs.targetMonthly)} a Month.`} text="The plan sets a three-year target. The bars below show the monthly revenue path that target implies, compounding at a steady rate." />
+      <div className="ramp">
+        <div className="ramp-chart" role="img" aria-label={`Monthly revenue rising from ${kesShort(inputs.blendedMonthly)} to ${kesShort(inputs.targetMonthly)} over ${inputs.targetYears} years`}>
+          {m.ramp.map(point => <div className="ramp-row" key={point.year}>
+            <span className="ramp-year">{point.year === 0 ? 'Today' : `Year ${point.year}`}</span>
+            <span className="ramp-track"><span className="ramp-fill" style={{ width: `${(point.monthly / rampPeak) * 100}%`, background: point.year === 0 ? '#3b2418' : '#c58b45' }} /></span>
+            <span className="ramp-value">{kesShort(point.monthly)}</span>
+          </div>)}
+        </div>
+        <table className="model-table is-compact">
+          <thead><tr><th scope="col">Year</th><th scope="col">Monthly revenue</th><th scope="col">Annual revenue</th><th scope="col">vs today</th></tr></thead>
+          <tbody>{m.ramp.map(point => <tr key={point.year}>
+            <th scope="row">{point.year === 0 ? 'Today' : `Year ${point.year}`}</th>
+            <td>{kes(point.monthly)}</td>
+            <td>{kes(point.monthly * 12)}</td>
+            <td>{point.year === 0 ? '—' : `${(point.monthly / Math.max(1, inputs.blendedMonthly)).toFixed(1)}×`}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p className="model-note">Reaching {kesShort(inputs.targetMonthly)} in {inputs.targetYears} year{inputs.targetYears === 1 ? '' : 's'} means growing {pct(m.cagr, 0)} a year, every year. The plan lists the drivers: more mobile units, a bigger event portfolio, wholesale roasting accounts, export contracts, equipment distribution and retail presence.</p>
+    </div></section>
+
+    <section className="section"><div className="wrap">
+      <SectionTitle label="The Plan Behind the Model" title="Four Business Areas, One Cash Engine." text="Coffee cup sales carry the daily cash flow; events, wholesale, export and equipment spread the risk." centered />
+      <Features items={businessAreas} className="is-four" />
+    </div></section>
+
+    <section className="section warm"><div className="wrap">
+      <SectionTitle label="Rollout & Risk" title="Six Months to a Trading Business." />
+      <div className="split">
+        <ol className="model-timeline">{rollout.map(([when, what]) => <li key={when}><span>{when}</span><p>{what}</p></li>)}</ol>
+        <div>
+          <h3 className="model-subhead">Key risks in the plan</h3>
+          <ul className="model-risks">{risks.map(([risk, note]) => <li key={risk}><strong>{risk}</strong><span>{note}</span></li>)}</ul>
+          <h3 className="model-subhead">The team it assumes</h3>
+          <ul className="team-list">{['Founder / Director', 'Head roaster', 'Barista team', 'Sales & partnerships', 'Logistics / export coordinator'].map(role => <li key={role}><Icon name="people" size={17} />{role}</li>)}</ul>
+        </div>
+      </div>
+    </div></section>
+
+    <Closing />
+  </>
+}
+
 export function Contact({ preselect }: { preselect: string }) {
   const [draft, setDraft] = useState('')
   const [emailOpened, setEmailOpened] = useState(false)
@@ -437,6 +690,6 @@ export default function App() {
   }, [route, path, page, service])
   useScrollReveal(route)
   return <><a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView() }}>Skip to content</a><Header page={page} route={route} /><main id="main" tabIndex={-1}>
-    {page === '/' ? <HomePage /> : page === '/about' ? <AboutPage /> : page === '/services' ? <ServicesPage /> : page === '/training' ? <TrainingPage /> : page === '/equipment' ? <EquipmentPage /> : page === '/contact' ? <ContactPage key={preselect} preselect={preselect} /> : page === '/privacy' ? <PrivacyPage /> : <NotFoundPage />}
+    {page === '/' ? <HomePage /> : page === '/about' ? <AboutPage /> : page === '/services' ? <ServicesPage /> : page === '/business-model' ? <BusinessModelPage /> : page === '/training' ? <TrainingPage /> : page === '/equipment' ? <EquipmentPage /> : page === '/contact' ? <ContactPage key={preselect} preselect={preselect} /> : page === '/privacy' ? <PrivacyPage /> : <NotFoundPage />}
   </main><Footer /><QuickContact page={page} /></>
 }
