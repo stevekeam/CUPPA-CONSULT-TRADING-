@@ -144,3 +144,15 @@
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# ---------------------------------------------------------------------------
+# Website images: store as normal Git files, not LFS. Hosts such as Vercel do
+# not download LFS files by default and would serve 130-byte pointer files.
+# ---------------------------------------------------------------------------
+public/**/*.webp     -filter -diff -merge -text
+public/**/*.png      -filter -diff -merge -text
+public/**/*.jpg      -filter -diff -merge -text
+public/**/*.jpeg     -filter -diff -merge -text
+public/**/*.gif      -filter -diff -merge -text
+public/**/*.ico      -filter -diff -merge -text
+public/**/*.svg      -filter -diff -merge -text
