@@ -93,6 +93,8 @@ function sitePages(): Plugin {
             { tag: 'meta', attrs: { property: 'og:type', content: 'website' }, injectTo: 'head' },
             { tag: 'meta', attrs: { property: 'og:site_name', content: 'Cuppa Consult & Trading' }, injectTo: 'head' },
             { tag: 'meta', attrs: { name: 'theme-color', content: '#3b2418' }, injectTo: 'head' },
+            { tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg?v=2' }, injectTo: 'head' },
+            { tag: 'link', attrs: { rel: 'apple-touch-icon', href: '/apple-touch-icon.png?v=2' }, injectTo: 'head' },
             { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(structuredData()).replace(/</g, '\\u003c'), injectTo: 'head' },
           ],
         }
