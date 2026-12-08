@@ -1,0 +1,10 @@
+{
+  "description": "Explore coffee consultancy, barista training, equipment, and hospitality solutions for businesses in Nairobi seeking to launch, improve, and grow.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
