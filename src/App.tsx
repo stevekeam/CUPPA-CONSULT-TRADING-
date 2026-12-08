@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { BUSINESS, CONTACT_EMAIL, DEFAULT_DESCRIPTION, metaFor, notFoundMeta, pages, services } from './site'
 
 const strengths = [
@@ -99,8 +99,22 @@ function Brand() {
 function Header({ page, route }: { page: string; route: string }) {
   const [menu, setMenu] = useState(false)
   const [dropdown, setDropdown] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
   const headerRef = useRef<HTMLElement>(null)
+  const hoverTimer = useRef<number | undefined>(undefined)
   useEffect(() => { setMenu(false); setDropdown(false) }, [route])
+  // Compact header once the page is scrolled.
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  // Desktop: open the services dropdown on hover (click and keyboard still work everywhere).
+  const canHover = () => window.matchMedia('(hover: hover) and (min-width: 901px)').matches
+  const hoverOpen = (e: ReactPointerEvent) => { if (e.pointerType !== 'mouse' || !canHover()) return; window.clearTimeout(hoverTimer.current); setDropdown(true) }
+  const hoverClose = (e: ReactPointerEvent) => { if (e.pointerType !== 'mouse' || !canHover()) return; hoverTimer.current = window.setTimeout(() => setDropdown(false), 180) }
+  useEffect(() => () => window.clearTimeout(hoverTimer.current), [])
   // Mobile menu: close on a tap outside the header, and stop the page scrolling behind it.
   useEffect(() => {
     if (!menu) return
@@ -111,7 +125,7 @@ function Header({ page, route }: { page: string; route: string }) {
     return () => { document.removeEventListener('pointerdown', outside); document.body.style.overflow = '' }
   }, [menu])
   const close = () => { setMenu(false); setDropdown(false) }
-  return <header ref={headerRef} className="site-header" onKeyDown={e => {
+  return <header ref={headerRef} className={`site-header ${scrolled ? 'is-scrolled' : ''}`} onKeyDown={e => {
     if (e.key !== 'Escape') return
     if (dropdown) { setDropdown(false); document.getElementById('services-toggle')?.focus() }
     else if (menu) { setMenu(false); document.getElementById('nav-toggle')?.focus() }
@@ -121,7 +135,7 @@ function Header({ page, route }: { page: string; route: string }) {
       <button id="nav-toggle" className="menu-toggle" type="button" aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu} aria-controls="main-nav" onClick={() => setMenu(!menu)}><Icon name={menu ? 'close' : 'menu'} /></button>
       <nav id="main-nav" aria-label="Main navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
         {nav.map(([name, to]) => to === '/services'
-          ? <div className="nav-services" key={to} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDropdown(false) }}>
+          ? <div className="nav-services" key={to} onPointerEnter={hoverOpen} onPointerLeave={hoverClose} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDropdown(false) }}>
             <a href={to} onClick={close} aria-current={page === to ? 'page' : undefined}>{name}</a>
             <button id="services-toggle" type="button" aria-label="Toggle service links" aria-expanded={dropdown} aria-controls="service-nav" onClick={() => setDropdown(!dropdown)}><Icon name="chevron" size={15} /></button>
             {dropdown && <div className="dropdown" id="service-nav">{services.map(s => <a key={s.id} href={`/services/${s.id}`} onClick={close}>{s.name}</a>)}</div>}
@@ -321,6 +335,38 @@ function Footer() {
     <div className="footer-bottom"><span>© {new Date().getFullYear()} {BUSINESS.name}. All Rights Reserved.</span><a href="/privacy">Privacy Policy</a></div>
   </div></footer>
 }
+/** Floating WhatsApp button (tablet/desktop) and a sticky action bar (phones). */
+function QuickContact({ page }: { page: string }) {
+  return <>
+    <a className="wa-float" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label="Chat with us on WhatsApp" title="Chat with us on WhatsApp"><Icon name="chat" size={28} /></a>
+    <nav className="mobile-bar" aria-label="Quick contact">
+      <a className="btn btn-dark" href={whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={18} />WhatsApp</a>
+      {page === '/contact'
+        ? <a className="btn btn-gold" href={`tel:${BUSINESS.phone}`}><Icon name="phone" size={18} />Call Us</a>
+        : <a className="btn btn-gold" href="/contact">Book a Consultation</a>}
+    </nav>
+  </>
+}
+
+// Elements that fade up as they scroll into view.
+const revealSelector = '.section-title, .service-card, .feature, .process li, .client-grid li, .split > .photo, .overview-image, .checklist, .contact-list, .contact-form, .location, .closing-inner > div, .legal, .not-found'
+function useScrollReveal(key: string) {
+  useEffect(() => {
+    if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target) }
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 })
+    for (const el of document.querySelectorAll<HTMLElement>(revealSelector)) {
+      if (el.classList.contains('is-visible') || el.closest('.hero, .page-hero')) continue
+      // Stagger items that sit side by side in a grid.
+      const siblings = el.parentElement ? [...el.parentElement.children].filter(c => c.matches(revealSelector)) : []
+      el.style.setProperty('--reveal-delay', `${Math.min(Math.max(siblings.indexOf(el), 0), 5) * 70}ms`)
+      el.classList.add('reveal')
+      observer.observe(el)
+    }
+    return () => observer.disconnect()
+  }, [key])
+}
 
 function readRoute() {
   // Old links used hash routes (/#/about); move them to the real address.
@@ -381,7 +427,8 @@ export default function App() {
     })
     return () => cancelAnimationFrame(frame)
   }, [route, path, page, service])
+  useScrollReveal(route)
   return <><a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView() }}>Skip to content</a><Header page={page} route={route} /><main id="main" tabIndex={-1}>
     {page === '/' ? <Home /> : page === '/about' ? <About /> : page === '/services' ? <Services /> : page === '/training' ? <Training /> : page === '/equipment' ? <Equipment /> : page === '/contact' ? <Contact key={preselect} preselect={preselect} /> : page === '/privacy' ? <Privacy /> : <NotFound />}
-  </main><Footer /></>
+  </main><Footer /><QuickContact page={page} /></>
 }
