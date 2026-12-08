@@ -5,6 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import siteConfiguration from './.figma/make/site.json'
+import { SITE_URL, pages, notFoundMeta, structuredData, type PageMeta } from './src/site'
 
 
 // Vite config — https://vitejs.dev/config/
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => {
 react(),
       tailwindcss(),
       figmaSiteConfiguration(siteConfiguration),
+      sitePages(),
       figmaPublicDirSync(),
       figmaErrorOverlayReplay(),
       figmaMissedUpdateReload(),
@@ -51,6 +53,72 @@ react(),
     },
   }
 })
+
+/**
+ * Gives every page of the site its own HTML file (about/index.html, services/cafe/index.html, …)
+ * with that page's title, description and canonical URL, so links work on any static host and
+ * search engines see distinct pages. Also adds JSON-LD structured data, a 404.html, robots.txt
+ * and, when SITE_URL is set in src/site.ts, a sitemap.xml.
+ */
+function sitePages(): Plugin {
+  const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  const absolute = (p: string) => `${SITE_URL}${p}`
+  const setMeta = (html: string, attr: string, value: string) =>
+    html.replace(new RegExp(`(<meta ${attr} content=")[^"]*(")`), `$1${esc(value)}$2`)
+
+  function render(html: string, meta: PageMeta, indexable = true) {
+    let out = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(meta.title)}</title>`)
+    out = setMeta(out, 'name="description"', meta.description)
+    out = setMeta(out, 'property="og:title"', meta.title)
+    out = setMeta(out, 'property="og:description"', meta.description)
+    const extra: string[] = []
+    if (!indexable) extra.push('<meta name="robots" content="noindex">')
+    if (SITE_URL && indexable) {
+      extra.push(`<link rel="canonical" href="${esc(absolute(meta.path))}">`, `<meta property="og:url" content="${esc(absolute(meta.path))}">`)
+    }
+    return out.replace('</head>', `${extra.join('\n    ')}\n  </head>`)
+  }
+
+  return {
+    name: 'site-pages',
+    enforce: 'post',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        // Social networks need absolute image URLs; make it absolute once the domain is known.
+        const withImage = SITE_URL ? html.replace(/content="\/og-image\.jpg"/g, `content="${absolute('/og-image.jpg')}"`) : html
+        return {
+          html: withImage,
+          tags: [
+            { tag: 'meta', attrs: { property: 'og:type', content: 'website' }, injectTo: 'head' },
+            { tag: 'meta', attrs: { property: 'og:site_name', content: 'Cuppa Consult & Trading' }, injectTo: 'head' },
+            { tag: 'meta', attrs: { name: 'theme-color', content: '#3b2418' }, injectTo: 'head' },
+            { tag: 'script', attrs: { type: 'application/ld+json' }, children: JSON.stringify(structuredData()).replace(/</g, '\\u003c'), injectTo: 'head' },
+          ],
+        }
+      },
+    },
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const index = bundle['index.html']
+        if (!index || index.type !== 'asset') return
+        const html = String(index.source)
+        index.source = render(html, pages[0])
+        for (const page of pages.slice(1)) {
+          this.emitFile({ type: 'asset', fileName: `${page.path.slice(1)}/index.html`, source: render(html, page) })
+        }
+        this.emitFile({ type: 'asset', fileName: '404.html', source: render(html, notFoundMeta, false) })
+        if (siteConfiguration.robots?.index === false) return
+        this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n${SITE_URL ? `\nSitemap: ${absolute('/sitemap.xml')}\n` : ''}` })
+        if (SITE_URL) {
+          const urls = pages.map(p => `  <url><loc>${esc(absolute(p.path))}</loc></url>`).join('\n')
+          this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n` })
+        }
+      },
+    },
+  }
+}
 
 type FigmaSiteConfiguration = {
   title?: string

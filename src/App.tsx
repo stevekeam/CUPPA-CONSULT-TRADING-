@@ -1,13 +1,5 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
-
-const services = [
-  { id: 'cafe', icon: 'shop', name: 'Café Consultancy & Setup', description: 'Concept development, business planning, coffee station design, equipment selection, and operational preparation.', detail: 'Turn your café concept into a workable operation. We help you plan the space, choose the right equipment, and prepare your team and workflows for opening day.', list: ['Café concept and business planning', 'Coffee station layout and workflow design', 'Equipment selection and opening-readiness support'], alt: 'A contemporary café with a warm timber counter' },
-  { id: 'training', icon: 'cup', name: 'Coffee & Beverage Training', description: 'Professional barista training, espresso techniques, milk steaming, latte art, brewing methods, and beverage standards.', detail: 'Build confidence behind the bar with practical coaching tailored to your menu, equipment, and team’s skill level.', list: ['Hands-on espresso extraction and grinder calibration', 'Milk texturing, latte art, and brewing methods', 'Beverage standards and staff assessment'], alt: 'Two baristas working together at an espresso station' },
-  { id: 'menu', icon: 'file', name: 'Menu Engineering & Development', description: 'Menu creation, recipe standardisation, food and beverage costing, pricing, and profitability analysis.', detail: 'Create a menu your team can deliver consistently and your customers want to return for. We consider prep time, ingredient costs, and pricing alongside flavour.', list: ['Menu development and recipe specifications', 'Portion standards and food and beverage costing', 'Pricing and profitability analysis'], alt: 'A selection of drinks and ingredients beside a recipe notebook' },
-  { id: 'operations', icon: 'settings', name: 'Hospitality Operations Management', description: 'Staff development, operational assessments, inventory management, service standards, and cost control.', detail: 'Identify what slows your operation down and put clearer systems in place for stock, service, and staff development.', list: ['Operational assessment and staff development', 'Inventory routines and cost controls', 'Service standards and operating procedures'], alt: 'Two hospitality team leads reviewing their café operations' },
-  { id: 'equipment', icon: 'machine', name: 'Coffee Equipment & Machinery Supply', description: 'Espresso machines, grinders, brewing equipment, accessories, installation coordination, and technical guidance.', detail: 'Choose equipment suited to your menu, daily volume, and available space, with guidance on installation and how your team will use it.', list: ['Equipment requirements and selection guidance', 'Supply and installation coordination', 'User training and routine care guidance'], alt: 'Commercial espresso machine and grinders on a café counter' },
-  { id: 'growth', icon: 'trend', name: 'Coffee Business Development', description: 'Business growth strategies, supplier sourcing, quality control, business planning, and operational improvement.', detail: 'Plan your next stage of growth around what your business and team can deliver. We help you find better suppliers, protect product quality, and prioritise improvements.', list: ['Growth planning and business review', 'Supplier sourcing and quality controls', 'Prioritised operational improvement plan'], alt: 'Two professionals discussing coffee business strategy' },
-]
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { BUSINESS, CONTACT_EMAIL, DEFAULT_DESCRIPTION, metaFor, notFoundMeta, pages, services } from './site'
 
 const strengths = [
   ['award', 'Industry Expertise', 'Practical experience across specialty coffee and hospitality operations.'],
@@ -63,35 +55,51 @@ const paths: Record<string, string> = {
   menu: 'M4 6h16M4 12h16M4 18h16', close: 'm6 6 12 12M18 6 6 18',
   check: 'm5 12 4 4L19 6',
 }
-const whatsapp = 'https://wa.me/254755970772'
-const email = import.meta.env.VITE_CONTACT_EMAIL?.trim()
-const social = 'https://www.instagram.com/cuppa_consult/'
+const { whatsapp, instagram: social } = BUSINESS
+const email = (import.meta.env.VITE_CONTACT_EMAIL?.trim() || CONTACT_EMAIL).trim()
 const nav = [['Home', '/'], ['About Us', '/about'], ['Services', '/services'], ['Training', '/training'], ['Equipment', '/equipment'], ['Contact', '/contact']]
-const img = (id: string) => `/images/${id}.webp`
 const enquiry = (service: string) => `/contact?service=${encodeURIComponent(service)}`
+const knownPaths = new Set(pages.map(p => p.path))
+
+// Intrinsic sizes (prevent layout shift) and smaller variants for phones.
+const imageInfo: Record<string, { w: number; h: number; srcSet?: string; sizes?: string }> = {
+  hero: { w: 1536, h: 864, srcSet: '/images/hero-768.webp 768w, /images/hero-1024.webp 1024w, /images/hero.webp 1536w', sizes: '100vw' },
+  about: { w: 1050, h: 788, srcSet: '/images/about-640.webp 640w, /images/about.webp 1050w', sizes: '(max-width: 700px) 100vw, 50vw' },
+}
 
 function Icon({ name, size = 22, className = '' }: { name: string; size?: number; className?: string }) {
   return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round" className={className}><path d={paths[name]} /></svg>
 }
 function Btn({ to, children, tone = 'gold', external = false, icon = 'arrow' }: { to: string; children: ReactNode; tone?: string; external?: boolean; icon?: string }) {
-  return <a className={`btn btn-${tone}`} href={external ? to : `#${to}`} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{children}<Icon name={icon} size={17} /></a>
+  return <a className={`btn btn-${tone}`} href={to} target={external ? '_blank' : undefined} rel={external ? 'noopener noreferrer' : undefined}>{children}<Icon name={icon} size={17} /></a>
 }
 function Label({ children }: { children: ReactNode }) {
   return <div className="eyebrow"><span />{children}</div>
 }
 function Photo({ id, alt, className = '', priority = false }: { id: string; alt: string; className?: string; priority?: boolean }) {
   const [missing, setMissing] = useState(false)
-  return <div className={`photo ${className}`}>{missing ? <div role="img" aria-label={alt} className="image-fallback"><Icon name="cup" size={42} /></div> : <img src={img(id)} alt={alt} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} onError={() => setMissing(true)} />}</div>
+  const info = imageInfo[id] ?? { w: 512, h: 432 }
+  return <div className={`photo ${className}`}>{missing ? <div role="img" aria-label={alt} className="image-fallback"><Icon name="cup" size={42} /></div> : <img src={`/images/${id}.webp`} srcSet={info.srcSet} sizes={info.sizes} width={info.w} height={info.h} alt={alt} decoding="async" loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} onError={() => setMissing(true)} />}</div>
 }
 function Brand() {
-  return <a href="#/" className="brand" aria-label="Cuppa Consult & Trading home"><span className="brand-mark"><Icon name="cup" size={25} /></span><span><strong>CUPPA</strong><small>CONSULT &amp; TRADING</small></span></a>
+  return <a href="/" className="brand" aria-label="Cuppa Consult & Trading home"><span className="brand-mark"><Icon name="cup" size={25} /></span><span><strong>CUPPA</strong><small>CONSULT &amp; TRADING</small></span></a>
 }
 function Header({ page, route }: { page: string; route: string }) {
   const [menu, setMenu] = useState(false)
   const [dropdown, setDropdown] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
   useEffect(() => { setMenu(false); setDropdown(false) }, [route])
+  // Mobile menu: close on a tap outside the header, and stop the page scrolling behind it.
+  useEffect(() => {
+    if (!menu) return
+    const outside = (e: PointerEvent) => { if (!headerRef.current?.contains(e.target as Node)) { setMenu(false); setDropdown(false) } }
+    const compact = window.matchMedia('(max-width: 900px)').matches
+    if (compact) document.body.style.overflow = 'hidden'
+    document.addEventListener('pointerdown', outside)
+    return () => { document.removeEventListener('pointerdown', outside); document.body.style.overflow = '' }
+  }, [menu])
   const close = () => { setMenu(false); setDropdown(false) }
-  return <header className="site-header" onKeyDown={e => {
+  return <header ref={headerRef} className="site-header" onKeyDown={e => {
     if (e.key !== 'Escape') return
     if (dropdown) { setDropdown(false); document.getElementById('services-toggle')?.focus() }
     else if (menu) { setMenu(false); document.getElementById('nav-toggle')?.focus() }
@@ -102,11 +110,11 @@ function Header({ page, route }: { page: string; route: string }) {
       <nav id="main-nav" aria-label="Main navigation" className={`nav ${menu ? 'nav-open' : ''}`}>
         {nav.map(([name, to]) => to === '/services'
           ? <div className="nav-services" key={to} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) setDropdown(false) }}>
-            <a href={`#${to}`} onClick={close} aria-current={page === to ? 'page' : undefined}>{name}</a>
+            <a href={to} onClick={close} aria-current={page === to ? 'page' : undefined}>{name}</a>
             <button id="services-toggle" type="button" aria-label="Toggle service links" aria-expanded={dropdown} aria-controls="service-nav" onClick={() => setDropdown(!dropdown)}><Icon name="chevron" size={15} /></button>
-            {dropdown && <div className="dropdown" id="service-nav">{services.map(s => <a key={s.id} href={`#/services/${s.id}`} onClick={close}>{s.name}</a>)}</div>}
+            {dropdown && <div className="dropdown" id="service-nav">{services.map(s => <a key={s.id} href={`/services/${s.id}`} onClick={close}>{s.name}</a>)}</div>}
           </div>
-          : <a key={to} href={`#${to}`} onClick={close} aria-current={page === to ? 'page' : undefined}>{name}</a>)}
+          : <a key={to} href={to} onClick={close} aria-current={page === to ? 'page' : undefined}>{name}</a>)}
         <div className="mobile-cta"><Btn to="/contact" tone="dark">Get a Consultation</Btn></div>
       </nav>
       <div className="desktop-cta"><Btn to="/contact" tone="dark" icon="diagonal">Get a Consultation</Btn></div>
@@ -122,7 +130,7 @@ function Overview({ about = false }: { about?: boolean }) {
     <div>
       <SectionTitle label="About Cuppa" title="Your Vision. Our Expertise. Better Coffee Businesses." />
       <div className="body-copy">{overview.map(p => <p key={p}>{p}</p>)}</div>
-      {!about && <a className="text-link" href="#/about">Get to Know Cuppa <Icon name="arrow" size={18} /></a>}
+      {!about && <a className="text-link" href="/about">Get to Know Cuppa <Icon name="arrow" size={18} /></a>}
     </div>
   </div></section>
 }
@@ -131,7 +139,7 @@ function ServiceCards() {
     <SectionTitle label="What We Do" title="Comprehensive Solutions for Coffee & Hospitality Businesses." text="Everything you need to establish, operate, and grow a successful coffee business." centered />
     <div className="card-grid">{services.map((s, i) => <article className="service-card" key={s.id}>
       <Photo id={s.id} alt={s.alt} />
-      <div className="card-content"><span className="card-index">SERVICE / 0{i + 1}</span><h3>{s.name}</h3><p>{s.description}</p><a className="text-link" href={`#/services/${s.id}`} aria-label={`Explore ${s.name}`}>Explore Service <Icon name="arrow" size={16} /></a></div>
+      <div className="card-content"><span className="card-index">SERVICE / 0{i + 1}</span><h3>{s.name}</h3><p>{s.description}</p><a className="text-link" href={`/services/${s.id}`} aria-label={`Explore ${s.name}`}>Explore Service <Icon name="arrow" size={16} /></a></div>
     </article>)}</div>
   </div></section>
 }
@@ -162,7 +170,7 @@ function Home() {
       <div className="wrap hero-location"><span><Icon name="pin" size={15} /> NAIROBI, KENYA</span></div>
     </section>
     <div className="specialties"><div className="wrap specialty-grid">
-      {([['shop', 'Café Consultancy', '/services/cafe'], ['cup', 'Barista Training', '/training'], ['machine', 'Equipment Supply', '/equipment'], ['people', 'Hospitality Management', '/services/operations']]).map(([icon, text, to]) => <a key={text} href={`#${to}`}><Icon name={icon} size={23} /><span>{text}</span></a>)}
+      {([['shop', 'Café Consultancy', '/services/cafe'], ['cup', 'Barista Training', '/training'], ['machine', 'Equipment Supply', '/equipment'], ['people', 'Hospitality Management', '/services/operations']]).map(([icon, text, to]) => <a key={text} href={to}><Icon name={icon} size={23} /><span>{text}</span></a>)}
     </div></div>
     <Overview />
     <ServiceCards />
@@ -187,7 +195,7 @@ function About() {
 }
 function Services() {
   return <><PageHero label="Our Services" title="Comprehensive Solutions for Coffee & Hospitality Businesses." text="Everything you need to establish, operate, and grow a successful coffee business." image="cafe" />
-    <div className="service-jumps"><div className="wrap">{services.map((s, i) => <a key={s.id} href={`#/services/${s.id}`}><span>0{i + 1}</span> {s.name}</a>)}</div></div>
+    <div className="service-jumps"><div className="wrap">{services.map((s, i) => <a key={s.id} href={`/services/${s.id}`}><span>0{i + 1}</span> {s.name}</a>)}</div></div>
     {services.map((s, i) => <section className={`section ${i % 2 === 0 ? 'warm' : ''}`} id={`service-${s.id}`} tabIndex={-1} key={s.id}><div className={`wrap split ${i % 2 ? 'reverse' : ''}`}>
       <Photo id={s.id} alt={s.alt} /><div><SectionTitle label={`Service 0${i + 1}`} title={s.name} text={s.detail} /><ul className="checklist">{s.list.map(item => <li key={item}><Icon name="check" size={18} />{item}</li>)}</ul><Btn to={enquiry(s.name)} tone="dark">Request a Consultation</Btn></div>
     </div></section>)}<Closing /></>
@@ -204,62 +212,144 @@ function Equipment() {
 }
 function Contact({ preselect }: { preselect: string }) {
   const [draft, setDraft] = useState('')
+  const [emailOpened, setEmailOpened] = useState(false)
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
-    const message = `Hello Cuppa Consult & Trading,\n\nI'd like to discuss a consultation.\n\n${[...data].filter(([, value]) => String(value).trim()).map(([field, value]) => `${field}: ${value}`).join('\n')}`
-    setDraft(`${whatsapp}?text=${encodeURIComponent(message)}`)
+    const details = [...data].filter(([, value]) => String(value).trim()).map(([field, value]) => `${field}: ${value}`).join('\n')
+    const message = `Hello Cuppa Consult & Trading,\n\nI'd like to discuss a consultation.\n\n${details}`
+    const via = (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')
+    if (via === 'email' && email) {
+      const name = String(data.get('Full Name') ?? '').trim()
+      window.location.href = `mailto:${email}?subject=${encodeURIComponent(`Consultation enquiry${name ? ` from ${name}` : ''}`)}&body=${encodeURIComponent(message)}`
+      setEmailOpened(true)
+      setDraft('')
+    } else {
+      setDraft(`${whatsapp}?text=${encodeURIComponent(message)}`)
+      setEmailOpened(false)
+    }
   }
   return <><PageHero label="Contact Us" title="Let’s Build Something Great Together." text="Tell us about your coffee or hospitality business and discover how Cuppa can help you move forward." />
     <section className="section warm"><div className="wrap contact-layout">
       <div><SectionTitle label="Get in Touch" title="Talk to Cuppa" /><div className="contact-list">
-        <a href="tel:+254755970772"><Icon name="phone" /> <span><strong>Phone / WhatsApp</strong>+254 755 970 772</span></a>
+        <a href={`tel:${BUSINESS.phone}`}><Icon name="phone" /> <span><strong>Phone / WhatsApp</strong>{BUSINESS.phoneDisplay}</span></a>
         {email && <a href={`mailto:${email}`}><Icon name="mail" /><span><strong>Email</strong>{email}</span></a>}
-        <a href={social} target="_blank" rel="noopener noreferrer"><Icon name="instagram" /><span><strong>Social Media</strong>@Cuppa_consult</span></a>
-        <div><Icon name="pin" /><span><strong>Location</strong>Nairobi, Kenya</span></div>
+        <a href={social} target="_blank" rel="noopener noreferrer"><Icon name="instagram" /><span><strong>Social Media</strong>{BUSINESS.instagramHandle}</span></a>
+        <div><Icon name="pin" /><span><strong>Location</strong>{BUSINESS.city}, {BUSINESS.country}</span></div>
       </div><Btn to={whatsapp} external tone="dark" icon="chat">Chat on WhatsApp</Btn></div>
-      <form className="contact-form" onSubmit={submit} onChange={() => { if (draft) setDraft('') }}>
-        <h2>Tell Us About Your Business</h2><p>We’ll turn your details into a WhatsApp message. Nothing is sent until you send it there.</p>
+      <form className="contact-form" onSubmit={submit} onChange={() => { if (draft) setDraft(''); if (emailOpened) setEmailOpened(false) }}>
+        <h2>Tell Us About Your Business</h2>
+        <p>{email ? 'We’ll turn your details into a WhatsApp message or an email, whichever you prefer.' : 'We’ll turn your details into a WhatsApp message.'} Nothing is sent until you send it yourself.</p>
+        <p className="required-note"><span aria-hidden="true">*</span> Required field</p>
         <div className="fields">
-          <label>Full Name <span>*</span><input autoComplete="name" name="Full Name" required placeholder="Your name" /></label>
+          <label>Full Name <span aria-hidden="true">*</span><input autoComplete="name" name="Full Name" required placeholder="Your name" /></label>
           <label>Business Name<input autoComplete="organization" name="Business Name" placeholder="Your business" /></label>
-          <label>Email Address <span>*</span><input autoComplete="email" type="email" name="Email Address" required placeholder="you@example.com" /></label>
-          <label>Phone Number<input autoComplete="tel" type="tel" name="Phone Number" placeholder="+254 …" /></label>
+          <label>Email Address <span aria-hidden="true">*</span><input autoComplete="email" type="email" name="Email Address" required placeholder="you@example.com" /></label>
+          <label>Phone Number<input autoComplete="tel" type="tel" name="Phone Number" placeholder="Include country code, e.g. +254…" /></label>
+          <label>Country<input autoComplete="country-name" name="Country" placeholder="Where is your business?" /></label>
+          <label>Preferred Contact Method<select name="Preferred Contact Method" defaultValue="WhatsApp"><option>WhatsApp</option><option>Email</option><option>Phone call</option></select></label>
           <label className="field-wide">Service of Interest<select name="Service of Interest" defaultValue={services.some(s => s.name === preselect) ? preselect : ''}><option value="">Select a service</option>{services.map(s => <option key={s.id}>{s.name}</option>)}<option>General consultation</option></select></label>
-          <label className="field-wide">Message <span>*</span><textarea name="Message" required rows={5} placeholder="Tell us about your goals and what you need help with." /></label>
+          <label className="field-wide">Message <span aria-hidden="true">*</span><textarea name="Message" required rows={5} placeholder="Tell us about your goals and what you need help with." /></label>
         </div>
-        <button className="btn btn-dark" type="submit">Prepare WhatsApp Enquiry <Icon name="arrow" size={17} /></button>
+        <div className="form-actions">
+          <button className="btn btn-dark" type="submit" value="whatsapp">Prepare WhatsApp Message <Icon name="chat" size={17} /></button>
+          {email && <button className="btn btn-gold" type="submit" value="email">Send by Email <Icon name="mail" size={17} /></button>}
+        </div>
+        <p className="form-privacy">By contacting us you agree to our <a href="/privacy">Privacy Policy</a>.</p>
         {draft && <div className="draft"><p role="status">Your message is ready to review and send in WhatsApp.</p><Btn to={draft} external icon="chat">Open WhatsApp</Btn></div>}
+        {emailOpened && <div className="draft"><p role="status">Your email app should now open with your message. If it doesn’t, email us at <a href={`mailto:${email}`}>{email}</a>.</p></div>}
       </form>
     </div></section>
     <section className="section"><div className="wrap location"><div className="location-icon"><Icon name="pin" size={55} /></div><div><SectionTitle label="Our Location" title="Based in Nairobi, Kenya" text="Contact us to discuss your project or arrange a consultation." /><Btn to="https://www.google.com/maps/search/?api=1&query=Nairobi%2C%20Kenya" external tone="dark" icon="diagonal">View Nairobi on Maps</Btn></div></div></section>
   </>
 }
+function Privacy() {
+  return <><PageHero label="Legal" title="Privacy Policy" text="How we handle the details you share when you contact us." />
+    <section className="section"><div className="wrap legal">
+      <p className="legal-updated">Last updated: 8 December 2026</p>
+      <h2>Who we are</h2>
+      <p>This website is operated by {BUSINESS.name}, based in {BUSINESS.city}, {BUSINESS.country}. You can reach us by phone or WhatsApp on <a href={`tel:${BUSINESS.phone}`}>{BUSINESS.phoneDisplay}</a>{email && <> or by email at <a href={`mailto:${email}`}>{email}</a></>}.</p>
+      <h2>Information you give us</h2>
+      <p>Our contact form asks for your name, email address and message, and optionally your business name, phone number, country and the service you are interested in. The form does not send or store anything on our website. It prepares a message that you can review and choose to send to us through WhatsApp{email ? ' or your own email app' : ''}.</p>
+      <p>When you send a message through WhatsApp, it is handled by WhatsApp (Meta) under its own privacy policy.</p>
+      <h2>How we use it</h2>
+      <p>We use the details you send us only to reply to your enquiry and to provide the services you ask about. We do not sell your information or share it with third parties for marketing.</p>
+      <h2>How long we keep it</h2>
+      <p>We keep enquiry messages only for as long as we need them to respond and to manage any work we carry out for you, or as required by law.</p>
+      <h2>Cookies and tracking</h2>
+      <p>This website does not use advertising or analytics cookies. Fonts and images are served from this website. Links to WhatsApp, Instagram and Google Maps take you to those services, which have their own privacy policies.</p>
+      <h2>Your rights</h2>
+      <p>You can ask us to show you, correct or delete the personal information we hold about you by contacting us using the details above. Depending on where you live, for example in Kenya under the Data Protection Act, 2019, or in the EU or UK under the GDPR, you may also have the right to complain to your data protection authority.</p>
+    </div></section>
+  </>
+}
+function NotFound() {
+  return <section className="section"><div className="wrap not-found">
+    <Label>Error 404</Label>
+    <h1>We couldn’t find that page.</h1>
+    <p>The link may be out of date, or the page may have moved. Try one of these instead:</p>
+    <div className="actions"><Btn to="/" tone="dark">Go to the Homepage</Btn><Btn to="/services">Explore Our Services</Btn><Btn to="/contact" tone="dark" icon="chat">Contact Us</Btn></div>
+  </div></section>
+}
 function Footer() {
   return <footer className="footer"><div className="wrap">
     <div className="footer-grid">
       <div><Brand /><p className="tagline">Coffee Solutions Made Easy.</p><p>Practical consultancy, training, and equipment support for coffee and hospitality businesses.</p></div>
-      <div><h2>Quick Links</h2>{nav.map(([name, to]) => <a key={to} href={`#${to}`}>{name}</a>)}</div>
-      <div><h2>Our Services</h2>{services.map(s => <a key={s.id} href={`#/services/${s.id}`}>{s.name}</a>)}</div>
-      <div><h2>Get in Touch</h2><a href="tel:+254755970772"><Icon name="phone" size={16} /> +254 755 970 772</a><a href={whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={16} /> Message us on WhatsApp</a>{email && <a href={`mailto:${email}`}><Icon name="mail" size={16} /> {email}</a>}<p><Icon name="pin" size={16} /> Nairobi, Kenya</p><a href={social} target="_blank" rel="noopener noreferrer"><Icon name="instagram" size={16} /> @Cuppa_consult</a></div>
+      <div><h2>Quick Links</h2>{nav.map(([name, to]) => <a key={to} href={to}>{name}</a>)}</div>
+      <div><h2>Our Services</h2>{services.map(s => <a key={s.id} href={`/services/${s.id}`}>{s.name}</a>)}</div>
+      <div><h2>Get in Touch</h2><a href={`tel:${BUSINESS.phone}`}><Icon name="phone" size={16} /> {BUSINESS.phoneDisplay}</a><a href={whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={16} /> Message us on WhatsApp</a>{email && <a href={`mailto:${email}`}><Icon name="mail" size={16} /> {email}</a>}<p><Icon name="pin" size={16} /> {BUSINESS.city}, {BUSINESS.country}</p><a href={social} target="_blank" rel="noopener noreferrer"><Icon name="instagram" size={16} /> {BUSINESS.instagramHandle}</a></div>
     </div>
-    <div className="footer-bottom">© 2026 Cuppa Consult &amp; Trading. All Rights Reserved.</div>
+    <div className="footer-bottom"><span>© {new Date().getFullYear()} {BUSINESS.name}. All Rights Reserved.</span><a href="/privacy">Privacy Policy</a></div>
   </div></footer>
 }
+
+function readRoute() {
+  // Old links used hash routes (/#/about); move them to the real address.
+  if (window.location.hash.startsWith('#/')) window.history.replaceState(null, '', window.location.hash.slice(1))
+  return window.location.pathname + window.location.search
+}
+function setHeadTag(selector: string, attr: string, value: string) {
+  document.querySelector(selector)?.setAttribute(attr, value)
+}
+
 export default function App() {
-  const [route, setRoute] = useState(() => window.location.hash.slice(1) || '/')
+  const [route, setRoute] = useState(readRoute)
   useEffect(() => {
-    const update = () => setRoute(window.location.hash.slice(1) || '/')
-    window.addEventListener('hashchange', update)
-    return () => window.removeEventListener('hashchange', update)
+    const update = () => setRoute(readRoute())
+    // Handle internal links in the app instead of reloading the page.
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+      const link = (e.target as Element | null)?.closest?.('a')
+      if (!link || link.target || link.hasAttribute('download')) return
+      const url = new URL(link.href, window.location.href)
+      if (url.origin !== window.location.origin) return
+      if (url.hash && url.pathname === window.location.pathname && url.search === window.location.search) return
+      e.preventDefault()
+      window.history.pushState(null, '', url.pathname + url.search + url.hash)
+      update()
+    }
+    window.addEventListener('popstate', update)
+    document.addEventListener('click', onClick)
+    return () => { window.removeEventListener('popstate', update); document.removeEventListener('click', onClick) }
   }, [])
-  const [path, query] = route.split('?')
+  const [rawPath, query] = route.split('?')
+  const path = rawPath.replace(/\/+$/, '') || '/'
+  const known = knownPaths.has(path)
   const [, slug, service] = path.split('/')
-  const page = `/${slug || ''}`
+  const page = known ? `/${slug || ''}` : '/404'
   const preselect = new URLSearchParams(query).get('service') ?? ''
   useEffect(() => {
-    const label = nav.find(([, to]) => to === page)?.[0]
-    document.title = label && page !== '/' ? `${label} | Cuppa Consult & Trading` : 'Cuppa Consult & Trading | Coffee & Hospitality Consultancy in Nairobi'
+    const meta = metaFor(path) ?? notFoundMeta
+    document.title = meta.title
+    setHeadTag('meta[name="description"]', 'content', meta.description || DEFAULT_DESCRIPTION)
+    setHeadTag('meta[property="og:title"]', 'content', meta.title)
+    setHeadTag('meta[property="og:description"]', 'content', meta.description || DEFAULT_DESCRIPTION)
+    const canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) {
+      const href = new URL(path, canonical.getAttribute('href') ?? window.location.href).href
+      canonical.setAttribute('href', href)
+      setHeadTag('meta[property="og:url"]', 'content', href)
+    }
     const frame = requestAnimationFrame(() => {
       const target = page === '/services' && service ? document.getElementById(`service-${service}`) : null
       if (target) {
@@ -271,8 +361,8 @@ export default function App() {
       }
     })
     return () => cancelAnimationFrame(frame)
-  }, [route, page, service])
+  }, [route, path, page, service])
   return <><a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView() }}>Skip to content</a><Header page={page} route={route} /><main id="main" tabIndex={-1}>
-    {page === '/about' ? <About /> : page === '/services' ? <Services /> : page === '/training' ? <Training /> : page === '/equipment' ? <Equipment /> : page === '/contact' ? <Contact key={preselect} preselect={preselect} /> : <Home />}
+    {page === '/' ? <Home /> : page === '/about' ? <About /> : page === '/services' ? <Services /> : page === '/training' ? <Training /> : page === '/equipment' ? <Equipment /> : page === '/contact' ? <Contact key={preselect} preselect={preselect} /> : page === '/privacy' ? <Privacy /> : <NotFound />}
   </main><Footer /></>
 }
