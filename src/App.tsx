@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { BUSINESS, CONTACT_EMAIL, DEFAULT_DESCRIPTION, metaFor, notFoundMeta, pages, services } from './site'
+import HomePage from './pages/Home'
+import AboutPage from './pages/About'
+import ServicesPage from './pages/Services'
+import TrainingPage from './pages/Training'
+import EquipmentPage from './pages/Equipment'
+import ContactPage from './pages/Contact'
+import PrivacyPage from './pages/Privacy'
+import NotFoundPage from './pages/NotFound'
 
 const strengths = [
   ['award', 'Industry Expertise', 'Practical knowledge of coffee preparation and hospitality operations.'],
@@ -188,7 +196,7 @@ function Promo({ variant }: { variant: 'training' | 'equipment' }) {
     <div><SectionTitle label={isTraining ? 'Barista Training' : 'Equipment & Machinery'} title={isTraining ? 'Develop Skills. Perfect Every Cup.' : 'The Right Equipment Makes All the Difference.'} text={isTraining ? 'Equip your team with professional coffee preparation skills through practical, hands-on training designed to improve confidence, consistency, and service quality.' : 'Access quality coffee equipment and machinery selected to meet your business requirements. We support equipment selection, installation coordination, and user training.'} /><Btn to={`/${variant}`} tone="dark">{isTraining ? 'Explore Our Training' : 'Explore Equipment'}</Btn></div>
   </div></section>
 }
-function Home() {
+export function Home() {
   return <>
     <section className="hero">
       <Photo id="hero" alt="A Kenyan barista preparing espresso at a Nairobi coffee bar" priority />
@@ -218,7 +226,7 @@ function PageHero({ label, title, text, image, children }: { label: string; titl
     {image && <Photo id={image} alt={services.find(s => s.id === image)?.alt ?? 'Coffee professionals at work in Nairobi'} priority />}
   </div></section>
 }
-function About() {
+export function About() {
   return <><PageHero label="About Cuppa" title="Passionate About Coffee. Committed to Business Excellence." text="Coffee Solutions Made Easy. Professional consultancy rooted in Nairobi, Kenya." image="operations" /><Overview about />
     <section className="section"><div className="wrap"><SectionTitle label="What Drives Us" title="How We Support Our Clients" centered /><Features items={[
       ['trend', 'Our Vision', 'To become a trusted and leading provider of coffee and hospitality solutions in Kenya and across the region, recognised for excellence, innovation, and sustainable business growth.'],
@@ -226,24 +234,24 @@ function About() {
       ['shield', 'Our Commitment', 'We are committed to helping our clients build strong coffee brands, improve operational standards, develop skilled teams, and create memorable customer experiences. Our goal is not simply to provide a service, but to build lasting partnerships that contribute to our clients’ success.'],
     ]} /></div></section><Clients warm /><Closing /></>
 }
-function Services() {
+export function Services() {
   return <><PageHero label="Our Services" title="Comprehensive Solutions for Coffee & Hospitality Businesses." text="Everything you need to establish, operate, and grow a successful coffee business." image="cafe" />
     <div className="service-jumps"><div className="wrap">{services.map((s, i) => <a key={s.id} href={`/services/${s.id}`}><span>0{i + 1}</span> {s.name}</a>)}</div></div>
     {services.map((s, i) => <section className={`section ${i % 2 === 0 ? 'warm' : ''}`} id={`service-${s.id}`} tabIndex={-1} key={s.id}><div className={`wrap split ${i % 2 ? 'reverse' : ''}`}>
       <Photo id={s.id} alt={s.alt} /><div><SectionTitle label={`Service 0${i + 1}`} title={s.name} text={s.detail} /><ul className="checklist">{s.list.map(item => <li key={item}><Icon name="check" size={18} />{item}</li>)}</ul><Btn to={enquiry(s.name)} tone="dark">Request a Consultation</Btn></div>
     </div></section>)}<Closing /></>
 }
-function Training() {
+export function Training() {
   return <><PageHero label="Professional Barista Training" title="Develop Skills. Perfect Every Cup." text="Practical, hands-on coffee training for café teams, hospitality staff, and aspiring baristas." image="training"><Btn to={enquiry(services[1].name)}>Enquire About Training</Btn></PageHero>
     <section className="section warm"><div className="wrap"><SectionTitle label="Training Programme" title="From Espresso Extraction to Beverage Standards" text="We tailor the training to your equipment, menu, and team’s experience." centered /><Features items={training} /></div></section>
     <section className="section"><div className="wrap split"><Photo id="about" alt="A barista practising cup preparation at a coffee station" /><div><SectionTitle label="Hands-on Coaching" title="Coffee Skills Your Team Can Use on Shift" text="Your team practises on professional equipment, gets feedback as they work, and leaves with recipes and routines to use on shift." /><Btn to={enquiry(services[1].name)} tone="dark">Enquire About Training</Btn></div></div></section><Closing /></>
 }
-function Equipment() {
+export function Equipment() {
   return <><PageHero label="Equipment & Machinery" title="The Right Equipment Makes All the Difference." text="Professional coffee equipment and machinery selected for your menu, space, and service needs." image="equipment"><Btn to={enquiry(services[4].name)}>Request Equipment Consultation</Btn></PageHero>
     <section className="section warm"><div className="wrap"><SectionTitle label="Equipment Categories" title="What You Need Behind the Counter" centered /><Features items={equipment} /></div></section>
     <section className="section"><div className="wrap split"><Photo id="cafe" alt="Professional coffee equipment installed on a café counter" /><div><SectionTitle label="Equipment Consultation" title="A Setup That Fits Your Business" text="We recommend equipment based on your menu, budget, expected demand, and available space. We also help coordinate installation and train your team to use and care for the equipment." /><Btn to={enquiry(services[4].name)} tone="dark">Request Equipment Consultation</Btn></div></div></section><Closing /></>
 }
-function Contact({ preselect }: { preselect: string }) {
+export function Contact({ preselect }: { preselect: string }) {
   const [draft, setDraft] = useState('')
   const [emailOpened, setEmailOpened] = useState(false)
   function submit(e: FormEvent<HTMLFormElement>) {
@@ -296,7 +304,7 @@ function Contact({ preselect }: { preselect: string }) {
     <section className="section"><div className="wrap location"><div className="location-icon"><Icon name="pin" size={55} /></div><div><SectionTitle label="Our Location" title="Based in Nairobi, Kenya" text="Contact us to discuss your project or arrange a consultation." /><Btn to="https://www.google.com/maps/search/?api=1&query=Nairobi%2C%20Kenya" external tone="dark" icon="diagonal">View Nairobi on Maps</Btn></div></div></section>
   </>
 }
-function Privacy() {
+export function Privacy() {
   return <><PageHero label="Legal" title="Privacy Policy" text="How we handle the details you share when you contact us." />
     <section className="section"><div className="wrap legal">
       <p className="legal-updated">Last updated: 8 December 2026</p>
@@ -316,7 +324,7 @@ function Privacy() {
     </div></section>
   </>
 }
-function NotFound() {
+export function NotFound() {
   return <section className="section"><div className="wrap not-found">
     <Label>Error 404</Label>
     <h1>We couldn’t find that page.</h1>
@@ -429,6 +437,6 @@ export default function App() {
   }, [route, path, page, service])
   useScrollReveal(route)
   return <><a className="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus(); document.getElementById('main')?.scrollIntoView() }}>Skip to content</a><Header page={page} route={route} /><main id="main" tabIndex={-1}>
-    {page === '/' ? <Home /> : page === '/about' ? <About /> : page === '/services' ? <Services /> : page === '/training' ? <Training /> : page === '/equipment' ? <Equipment /> : page === '/contact' ? <Contact key={preselect} preselect={preselect} /> : page === '/privacy' ? <Privacy /> : <NotFound />}
+    {page === '/' ? <HomePage /> : page === '/about' ? <AboutPage /> : page === '/services' ? <ServicesPage /> : page === '/training' ? <TrainingPage /> : page === '/equipment' ? <EquipmentPage /> : page === '/contact' ? <ContactPage key={preselect} preselect={preselect} /> : page === '/privacy' ? <PrivacyPage /> : <NotFoundPage />}
   </main><Footer /><QuickContact page={page} /></>
 }
