@@ -8,7 +8,7 @@
 export const SITE_URL = ''
 
 /** Your business email. When set, it appears on the Contact page and footer, and the form can send by email. */
-export const CONTACT_EMAIL = ''
+export const CONTACT_EMAIL = 'info@cuppaconsult.com'
 
 export const BUSINESS = {
   name: 'Cuppa Consult & Trading',
