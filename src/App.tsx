@@ -2,29 +2,39 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { BUSINESS, CONTACT_EMAIL, DEFAULT_DESCRIPTION, metaFor, notFoundMeta, pages, services } from './site'
 
 const strengths = [
-  ['award', 'Industry Expertise', 'Practical experience across specialty coffee and hospitality operations.'],
-  ['sliders', 'Tailored Solutions', 'Recommendations shaped by your goals, budget, and team.'],
-  ['shield', 'Quality & Consistency', 'Clear standards that help your team deliver reliably on every shift.'],
-  ['trend', 'Business-Focused Thinking', 'Advice that considers costs, customer experience, and long-term growth.'],
-  ['cup', 'Practical Training', 'Hands-on coaching that your team can put to work behind the bar.'],
-  ['people', 'End-to-End Support', 'Guidance from your first planning conversation through implementation.'],
+  ['award', 'Industry Expertise', 'Practical knowledge of coffee preparation and hospitality operations.'],
+  ['sliders', 'Tailored Solutions', 'Services designed around each client’s specific needs.'],
+  ['shield', 'Quality & Consistency', 'Emphasis on standardised recipes, preparation methods, and service delivery.'],
+  ['trend', 'Business-Focused Thinking', 'Attention to costs, productivity, customer satisfaction, and profitability.'],
+  ['cup', 'Practical Training', 'Hands-on learning designed to improve staff confidence and performance.'],
+  ['people', 'End-to-End Support', 'Assistance from initial concept and setup through training and ongoing operational improvement.'],
 ]
 const process = [
-  ['Assessment', 'Understanding your needs, challenges, and business objectives.'],
-  ['Planning', 'Developing practical strategies and implementation plans.'],
-  ['Training', 'Equipping your team with the necessary skills and knowledge.'],
-  ['Implementation', 'Introducing systems, standards, menus, and operational improvements.'],
-  ['Evaluation', 'Reviewing performance and identifying opportunities for improvement.'],
+  ['Assessment', 'Understanding the client’s needs, challenges, and business objectives.'],
+  ['Planning', 'Developing practical strategies and clear implementation plans.'],
+  ['Training', 'Equipping teams with the skills and knowledge required to perform effectively.'],
+  ['Implementation', 'Supporting the introduction of systems, standards, menus, and operational improvements.'],
+  ['Evaluation', 'Reviewing performance and recommending further improvements.'],
 ]
 const overview = [
-  'Cuppa Consult & Trading is a coffee and hospitality solutions company dedicated to helping cafés, restaurants, hotels, and food and beverage businesses establish, improve, and grow successful operations.',
-  'We combine practical industry experience, technical coffee expertise, and hospitality management knowledge to deliver tailored solutions that improve efficiency, product quality, customer satisfaction, and profitability.',
+  'Cuppa Consult & Trading is a coffee and hospitality solutions company dedicated to helping cafés, restaurants, hotels, and other food and beverage businesses establish, improve, and grow successful operations.',
+  'We combine practical industry experience, technical coffee expertise, and hospitality management knowledge to deliver tailored solutions that support business efficiency, product quality, customer satisfaction, and profitability.',
+  'From new café setup to staff training, menu development, coffee equipment supply, and operational improvement, we partner with our clients to transform their ideas into well-structured and professionally managed businesses.',
+]
+const clients = [
+  ['shop', 'Independent cafés and specialty coffee shops'],
+  ['people', 'Restaurants, hotels, and resorts'],
+  ['cup', 'Bakeries, juice bars, and dessert businesses'],
+  ['machine', 'Corporate offices and institutional coffee stations'],
+  ['trend', 'Coffee entrepreneurs and investors'],
+  ['award', 'Event coffee service providers'],
+  ['file', 'Businesses planning to enter the coffee and hospitality industry'],
 ]
 const training = [
   ['people', 'Professional barista training', 'Build confidence, organise the coffee station, and practise an efficient service routine.'],
   ['machine', 'Espresso preparation & extraction', 'Learn to dial in the grinder and adjust dose, yield, and extraction to taste.'],
   ['cup', 'Milk steaming & latte art', 'Practise milk texture, temperature control, and repeatable pouring techniques.'],
-  ['settings', 'Coffee brewing methods', 'Explore brewing variables, recipes, and how to evaluate the finished cup.'],
+  ['settings', 'Coffee brewing methods & coffee knowledge', 'Explore brewing variables, recipes, and how to evaluate the finished cup.'],
   ['shield', 'Beverage preparation standards', 'Set clear preparation and presentation standards for every shift.'],
   ['file', 'Recipe development', 'Create documented recipes your team can reproduce at service pace.'],
   ['award', 'Staff assessment & coaching', 'Identify skill gaps and agree practical next steps with each team member.'],
@@ -34,6 +44,8 @@ const equipment = [
   ['settings', 'Coffee grinders', 'Find a grinder suited to your espresso or filter programme and daily demand.'],
   ['cup', 'Coffee brewing equipment', 'Plan a brewing setup that suits your menu and service style.'],
   ['sliders', 'Accessories', 'Complete your station with practical tools for preparation, cleaning, and service.'],
+  ['people', 'Installation & user training', 'We coordinate installation and train your team to use the equipment correctly.'],
+  ['shield', 'Maintenance & troubleshooting', 'Preventive maintenance guidance and troubleshooting support to keep your equipment running.'],
 ]
 const paths: Record<string, string> = {
   arrow: 'M4 12h15m-6-6 6 6-6 6', diagonal: 'M6 18 18 6M7 6h11v11', chevron: 'm6 9 6 6 6-6',
@@ -146,6 +158,12 @@ function ServiceCards() {
 function Features({ items }: { items: string[][] }) {
   return <div className="feature-grid">{items.map(([icon, title, desc]) => <article key={title} className="feature"><span className="feature-icon"><Icon name={icon} /></span><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div>
 }
+function Clients({ warm = false }: { warm?: boolean }) {
+  return <section className={`section ${warm ? 'warm' : 'bordered'}`}><div className="wrap">
+    <SectionTitle label="Who We Work With" title="Our Target Clients" text="We support new and established businesses across the coffee and hospitality industry." centered />
+    <ul className="client-grid">{clients.map(([icon, name]) => <li key={name}><span className="feature-icon"><Icon name={icon} /></span>{name}</li>)}</ul>
+  </div></section>
+}
 function Closing() {
   return <section className="closing"><div className="wrap closing-inner"><div><Label>Work with us</Label><h2>Ready to Build a Better Coffee Business?</h2><p>Whether you're opening a new café, upgrading your equipment, or improving your hospitality operations, Cuppa is ready to help.</p></div><Btn to="/contact">Let’s Talk Business</Btn><Icon name="cup" className="closing-art" size={285} /></div></section>
 }
@@ -175,7 +193,8 @@ function Home() {
     <Overview />
     <ServiceCards />
     <section className="section warm"><div className="wrap"><SectionTitle label="Why Choose Cuppa?" title="More Than Coffee. We Build Successful Businesses." centered /><Features items={strengths} /></div></section>
-    <section className="section"><div className="wrap"><SectionTitle label="Our Approach" title="A Practical Approach to Lasting Success." centered /><ol className="process">{process.map(([title, text], i) => <li key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
+    <Clients />
+    <section className="section bordered"><div className="wrap"><SectionTitle label="Our Approach" title="A Practical Approach to Lasting Success." centered /><ol className="process">{process.map(([title, text], i) => <li key={title}><span>0{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
     <Promo variant="training" /><Promo variant="equipment" /><Closing />
   </>
 }
@@ -190,8 +209,8 @@ function About() {
     <section className="section"><div className="wrap"><SectionTitle label="What Drives Us" title="How We Support Our Clients" centered /><Features items={[
       ['trend', 'Our Vision', 'To become a trusted and leading provider of coffee and hospitality solutions in Kenya and across the region, recognised for excellence, innovation, and sustainable business growth.'],
       ['people', 'Our Mission', 'To empower coffee and hospitality businesses with the knowledge, equipment, skills, and professional support they need to deliver exceptional customer experiences and achieve long-term success.'],
-      ['shield', 'Our Commitment', 'We are committed to helping our clients build strong coffee brands, improve operational standards, develop skilled teams, and create memorable customer experiences.'],
-    ]} /></div></section><Closing /></>
+      ['shield', 'Our Commitment', 'We are committed to helping our clients build strong coffee brands, improve operational standards, develop skilled teams, and create memorable customer experiences. Our goal is not simply to provide a service, but to build lasting partnerships that contribute to our clients’ success.'],
+    ]} /></div></section><Clients warm /><Closing /></>
 }
 function Services() {
   return <><PageHero label="Our Services" title="Comprehensive Solutions for Coffee & Hospitality Businesses." text="Everything you need to establish, operate, and grow a successful coffee business." image="cafe" />
@@ -294,7 +313,7 @@ function NotFound() {
 function Footer() {
   return <footer className="footer"><div className="wrap">
     <div className="footer-grid">
-      <div><Brand /><p className="tagline">Coffee Solutions Made Easy.</p><p>Practical consultancy, training, and equipment support for coffee and hospitality businesses.</p></div>
+      <div><Brand /><p className="tagline">Coffee Solutions Made Easy.</p><p>Your partner in coffee, consultancy, equipment, and hospitality solutions.</p></div>
       <div><h2>Quick Links</h2>{nav.map(([name, to]) => <a key={to} href={to}>{name}</a>)}</div>
       <div><h2>Our Services</h2>{services.map(s => <a key={s.id} href={`/services/${s.id}`}>{s.name}</a>)}</div>
       <div><h2>Get in Touch</h2><a href={`tel:${BUSINESS.phone}`}><Icon name="phone" size={16} /> {BUSINESS.phoneDisplay}</a><a href={whatsapp} target="_blank" rel="noopener noreferrer"><Icon name="chat" size={16} /> Message us on WhatsApp</a>{email && <a href={`mailto:${email}`}><Icon name="mail" size={16} /> {email}</a>}<p><Icon name="pin" size={16} /> {BUSINESS.city}, {BUSINESS.country}</p><a href={social} target="_blank" rel="noopener noreferrer"><Icon name="instagram" size={16} /> {BUSINESS.instagramHandle}</a></div>

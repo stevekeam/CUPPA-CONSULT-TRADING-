@@ -105,6 +105,9 @@
   .card-content p, .feature p, .process p { @apply mt-2 text-sm leading-6 text-[#51453e]; }
   .card-content .text-link { @apply mt-auto pt-3; }
   .feature { @apply flex items-start gap-4 rounded-lg border border-[#e9dfd3] bg-white p-5; }
+  .bordered { @apply border-t border-[#eee5da]; }
+  .client-grid { @apply grid grid-cols-4 gap-4; }
+  .client-grid li { @apply flex items-center gap-3 rounded-lg border border-[#e9dfd3] bg-white p-4 text-sm font-bold leading-5 text-espresso; }
   .feature-icon { @apply grid size-10 shrink-0 place-items-center rounded-md bg-[#f3e7d9] text-[#784721]; }
   .process { @apply grid grid-cols-5 gap-4; }
   .process li { @apply relative text-center; }
@@ -176,7 +179,7 @@
 @media (max-width: 1090px) {
   .wrap { width: calc(100% - 72px); }
   .desktop-cta { display: none; }
-  .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feature-grid, .client-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .process h3 { font-size: 1.1rem; hyphens: auto; }
 }
 /* Tablets and phones: collapsible menu and a vertical process timeline. */
@@ -232,7 +235,7 @@
   [id^="service-"], #main { scroll-margin-top: 68px; }
 }
 @media (max-width: 490px) {
-  .card-grid, .feature-grid, .fields { grid-template-columns: minmax(0, 1fr); }
+  .card-grid, .feature-grid, .client-grid, .fields { grid-template-columns: minmax(0, 1fr); }
   .footer-grid { grid-template-columns: minmax(0, 1fr); gap: 23px; }
   .hero .actions .btn { justify-content: space-between; }
   .hero .eyebrow { letter-spacing: .125em; }
