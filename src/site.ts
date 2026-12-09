@@ -2,13 +2,13 @@
 // so page titles, descriptions and business details stay in one place.
 
 /**
- * Your live website address, without a trailing slash, e.g. 'https://www.cuppaconsult.com'.
+ * Your live website address, without a trailing slash, e.g. 'https://www.cuppaconsulttrading.com'.
  * When set, the build adds canonical links, absolute social-preview URLs and a sitemap.xml.
  */
 export const SITE_URL = ''
 
 /** Your business email. When set, it appears on the Contact page and footer, and the form can send by email. */
-export const CONTACT_EMAIL = 'info@cuppaconsult.co.ke'
+export const CONTACT_EMAIL = 'info@cuppaconsulttrading.com'
 
 export const BUSINESS = {
   name: 'Cuppa Consult & Trading',
