@@ -140,24 +140,46 @@ export type ModelResult = ReturnType<typeof calculate>
 
 /* ---------- formatting ---------- */
 
-export const kes = (n: number) =>
-  `KES ${Math.round(n).toLocaleString('en-US', { maximumFractionDigits: 0 })}`
+export type Currency = 'KES' | 'USD'
 
-/** Compact money for headline cards: KES 1.13M, KES 37,500. */
-export const kesShort = (n: number) => {
+/** KES per USD. Editable in the UI; the plan itself is quoted in KES. */
+export const DEFAULT_FX = 130
+
+/** Everything is calculated in KES and converted for display only. */
+export const toDisplay = (n: number, currency: Currency, fx: number) =>
+  currency === 'USD' ? n / (fx || 1) : n
+
+/** Exact money: "KES 1,125,000" or "$8,654". */
+export const money = (n: number, currency: Currency = 'KES', fx = DEFAULT_FX) => {
   if (!Number.isFinite(n)) return '—'
-  const abs = Math.abs(n)
-  const sign = n < 0 ? '−' : ''
-  if (abs >= 1e9) return `${sign}KES ${(abs / 1e9).toFixed(2)}B`
-  if (abs >= 1e6) return `${sign}KES ${(abs / 1e6).toFixed(2)}M`
-  if (abs >= 1e3) return `${sign}KES ${Math.round(abs / 1e3)}K`
-  return `${sign}KES ${Math.round(abs)}`
+  const v = toDisplay(n, currency, fx)
+  const sign = v < 0 ? '−' : ''
+  const digits = Math.abs(v) < 10 ? 2 : 0
+  return `${sign}${currency === 'USD' ? '$' : 'KES '}${Math.abs(v).toLocaleString('en-US', { maximumFractionDigits: digits })}`
+}
+
+/** Compact money for headline cards: KES 1.13M, $8.65K. */
+export const moneyShort = (n: number, currency: Currency = 'KES', fx = DEFAULT_FX) => {
+  if (!Number.isFinite(n)) return '—'
+  const v = toDisplay(n, currency, fx)
+  const abs = Math.abs(v)
+  const sign = v < 0 ? '−' : ''
+  const unit = currency === 'USD' ? '$' : 'KES '
+  const scale = (x: number, suffix: string) => `${sign}${unit}${x.toFixed(2)}${suffix}`
+  if (abs >= 1e9) return scale(abs / 1e9, 'B')
+  if (abs >= 1e6) return scale(abs / 1e6, 'M')
+  if (abs >= 1e3) return `${sign}${unit}${Math.round(abs / 1e3).toLocaleString('en-US')}K`
+  return `${sign}${unit}${Math.round(abs).toLocaleString('en-US')}`
 }
 
 export const pct = (n: number, digits = 0) =>
   `${(n * 100).toFixed(digits)}%`
 
-export const months = (n: number) => (Number.isFinite(n) ? `${Math.round(n)} months` : '—')
+export const months = (n: number) => {
+  if (!Number.isFinite(n)) return '—'
+  if (n < 1) return '<1 month'
+  return `${Math.round(n)} months`
+}
 
 export const num = (n: number) => Math.round(n).toLocaleString('en-US')
 

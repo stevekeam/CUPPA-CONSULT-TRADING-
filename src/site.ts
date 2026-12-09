@@ -42,7 +42,7 @@ export const pages: PageMeta[] = [
   { path: '/', title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION },
   { path: '/about', title: `About Us | ${brand}`, description: 'Cuppa Consult & Trading helps cafés, restaurants, hotels and food and beverage businesses establish, improve and grow successful coffee operations.' },
   { path: '/services', title: `Services | ${brand}`, description: 'Café setup, barista training, menu engineering, hospitality operations, coffee equipment supply and business development.' },
-  { path: '/business-model', title: `Business Model | ${brand}`, description: 'An interactive look at the numbers behind Cuppa’s mobile and export coffee model: mobile bar unit economics, startup capital, revenue streams and three-year growth.' },
+  { path: '/business-model', title: `Business Model | ${brand}`, description: 'An interactive franchise model for Cuppa’s mobile coffee bar: cup economics, franchise fees and royalties, 66 target territories across Africa and the Middle East, in shillings or dollars.' },
   ...services.map(s => ({ path: `/services/${s.id}`, title: `${s.name} | ${brand}`, description: s.description })),
   { path: '/training', title: `Barista Training | ${brand}`, description: 'Practical, hands-on barista and beverage training for café teams, hospitality staff and aspiring baristas: espresso, milk, latte art and brewing.' },
   { path: '/equipment', title: `Coffee Equipment & Machinery | ${brand}`, description: 'Commercial espresso machines, grinders, brewing equipment and accessories, selected for your menu, space and volume, with installation coordination and training.' },
